@@ -1,0 +1,10 @@
+{
+  "description": "HumSafar is a premium ride-hailing app connecting passengers and drivers with real-time tracking, secure payments, and safety features, enhancing travel convenience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

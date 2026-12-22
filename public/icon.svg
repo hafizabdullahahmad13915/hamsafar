@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#149E6D"/>
+      <stop offset="100%" stop-color="#0A6142"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+  <g filter="url(#shadow)">
+    <!-- Location Pin Pinhead & Taper -->
+    <path d="M256 96 C185 96 128 153 128 224 C128 316 236 408 248 418 C252 422 260 422 264 418 C276 408 384 316 384 224 C384 153 327 96 256 96 Z" fill="#FFFFFF"/>
+    <!-- Pin Inner Circle Cutout -->
+    <circle cx="256" cy="224" r="54" fill="#0A6142"/>
+    <!-- Center Dot Pulse -->
+    <circle cx="256" cy="224" r="28" fill="#2CE8A2"/>
+  </g>
+</svg>
