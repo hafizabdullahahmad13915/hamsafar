@@ -1,10 +1,11 @@
 /**
  * HumSafar API Service Layer (Peshawar Ride-Hailing & Quick-Commerce)
- * Connects React Vite frontend to FastAPI backend running on http://localhost:8000
+ * Connects React Vite frontend to FastAPI backend via import.meta.env.VITE_API_URL
  * Uses JWT Bearer authentication and Role-Based Access Control (RBAC).
  */
 
-export const API_BASE_URL = "http://localhost:8000";
+const rawApiUrl = (import.meta.env.VITE_API_URL ?? "").trim();
+export const API_BASE_URL = rawApiUrl.replace(/\/+$/, "");
 export const PLATFORM_COMMISSION_RATE = 0.10; // 10% consistent across Driver & Admin views
 export const PLATFORM_COMMISSION_PERCENT = 10;
 
@@ -209,7 +210,8 @@ async function request<T>(
   options: RequestInit = {},
   skipAuthRedirect = false
 ): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint}`;
+  const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  const url = `${API_BASE_URL}${normalizedEndpoint}`;
   const token = getAuthToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

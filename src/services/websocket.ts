@@ -33,20 +33,31 @@ export type WebSocketEvent =
   | { event: string; [key: string]: any };
 
 /**
- * Derives the correct ws:// or wss:// URL based on API_BASE_URL
+ * Derives the correct ws:// or wss:// URL from import.meta.env.VITE_API_URL
+ * (with trailing slashes stripped and no hardcoded localhost/127.0.0.1).
  */
 export function getWebSocketBaseUrl(): string {
-  const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
-  const defaultBase = isHttps ? "wss://localhost:8000" : "ws://localhost:8000";
+  const rawBase = (import.meta.env.VITE_API_URL ?? API_BASE_URL ?? "")
+    .trim()
+    .replace(/\/+$/, "");
 
-  if (!API_BASE_URL) return defaultBase;
-  if (API_BASE_URL.startsWith("http://")) {
-    return API_BASE_URL.replace("http://", "ws://");
+  if (!rawBase) {
+    if (typeof window !== "undefined") {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      return `${protocol}//${window.location.host}`;
+    }
+    return "";
   }
-  if (API_BASE_URL.startsWith("https://")) {
-    return API_BASE_URL.replace("https://", "wss://");
+  if (rawBase.startsWith("https://")) {
+    return rawBase.replace(/^https:\/\//, "wss://");
   }
-  return defaultBase;
+  if (rawBase.startsWith("http://")) {
+    return rawBase.replace(/^http:\/\//, "ws://");
+  }
+  if (rawBase.startsWith("wss://") || rawBase.startsWith("ws://")) {
+    return rawBase;
+  }
+  return `wss://${rawBase}`;
 }
 
 interface SocketHandlers {
