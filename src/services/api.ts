@@ -117,6 +117,11 @@ export interface DriverKYC {
   created_at: string;
 }
 
+export interface AdminPassenger extends User {
+  total_rides: number;
+  completed_rides: number;
+}
+
 export interface EmergencyRide {
   id: number;
   status: string;
@@ -365,6 +370,8 @@ export const api = {
   },
 
   getAdminRides: () => request<Ride[]>("/admin/rides"),
+
+  getAdminPassengers: () => request<AdminPassenger[]>("/admin/passengers"),
 
   getAdminEmergencies: () => request<EmergencyRide[]>("/admin/emergencies"),
 

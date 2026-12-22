@@ -1,15 +1,20 @@
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from app.core.security import hash_password
 from app.database import SessionLocal, engine, Base
 from app.models.user import User, UserRole
 from app.models.ride import Ride, RideStatus
-from app.models.bid import Bid, BidStatus
 
 
 def seed_demo_users(db: Session = None):
     """
-    Idempotently seeds Peshawar demo users (Admin, Passengers, 4 Verified Drivers,
-    1 Pending KYC Driver, 1 Suspended Driver) and clean Peshawar rides if empty.
+    Idempotently seeds realistic Peshawar-based demo data for HumSafar FYP evaluation:
+      - Preserves core demo login credentials (03001234567 Abdullah, 03002233445 Sana, admin@humsafar.pk)
+      - 6 realistic Peshawar drivers (ONLY ONE female driver: Sana Gul for Women Safe Mode)
+        with varied KP plates, Pakistani carrier prefixes (0301, 0312, 0315, 0333, 0334, 0345),
+        and realistic KYC mix (4 Verified, 1 Pending KYC, 1 Suspended)
+      - 18 realistic Peshawar rides across the last 7 days with varied fares (PKR 180–750)
+    Safe to run on every server startup without duplicating records.
     """
     should_close = False
     if db is None:
@@ -33,6 +38,8 @@ def seed_demo_users(db: Session = None):
             force_status: bool = False,
         ) -> User:
             user = db.query(User).filter(User.phone_number == phone).first()
+            if not user and email:
+                user = db.query(User).filter(User.email == email).first()
             if not user:
                 user = User(
                     name=name,
@@ -51,6 +58,7 @@ def seed_demo_users(db: Session = None):
                 db.flush()
             else:
                 user.name = name
+                user.phone_number = phone
                 user.email = email
                 if not user.password_hash:
                     user.password_hash = hash_password(password)
@@ -63,7 +71,9 @@ def seed_demo_users(db: Session = None):
                     user.is_active = is_active
             return user
 
-        # 1. Passengers (Peshawar)
+        # ------------------------------------------------------------------
+        # 1. Core Demo Accounts (Existing login credentials kept untouched)
+        # ------------------------------------------------------------------
         abdullah = upsert_user(
             name="Abdullah",
             phone="03001234567",
@@ -75,7 +85,7 @@ def seed_demo_users(db: Session = None):
             plate_number=None,
             is_verified=True,
             is_active=True,
-            rating=4.95,
+            rating=4.94,
             force_status=True,
         )
 
@@ -90,41 +100,10 @@ def seed_demo_users(db: Session = None):
             plate_number=None,
             is_verified=True,
             is_active=True,
-            rating=4.98,
+            rating=4.97,
             force_status=True,
         )
 
-        fatima = upsert_user(
-            name="Fatima Noor",
-            phone="03005544332",
-            email="fatima@humsafar.pk",
-            password="pass123",
-            role=UserRole.PASSENGER,
-            gender="female",
-            vehicle_type=None,
-            plate_number=None,
-            is_verified=True,
-            is_active=True,
-            rating=4.96,
-            force_status=True,
-        )
-
-        hamid = upsert_user(
-            name="Hamid Khan",
-            phone="03006677889",
-            email="hamid@humsafar.pk",
-            password="pass123",
-            role=UserRole.PASSENGER,
-            gender="male",
-            vehicle_type=None,
-            plate_number=None,
-            is_verified=True,
-            is_active=True,
-            rating=4.90,
-            force_status=True,
-        )
-
-        # 2. Admin Operations Lead (Peshawar HQ)
         upsert_user(
             name="Hamza Afridi",
             phone="03000000001",
@@ -140,169 +119,441 @@ def seed_demo_users(db: Session = None):
             force_status=True,
         )
 
-        # 3. Four Verified / Approved Drivers (including Khan & Ayesha)
-        khan = upsert_user(
-            name="Khan Driver",
-            phone="03007654321",
-            email="khan@humsafar.pk",
-            password="driver123",
-            role=UserRole.DRIVER,
-            gender="male",
-            vehicle_type="AC Sedan (Honda City)",
-            plate_number="P-1234",
-            is_verified=True,
-            is_active=True,
-            rating=4.90,
-        )
-
-        ayesha = upsert_user(
-            name="Ayesha Driver",
-            phone="03009876543",
-            email="ayesha@humsafar.pk",
-            password="driver123",
-            role=UserRole.DRIVER,
+        # Additional realistic Peshawar passengers
+        hina = upsert_user(
+            name="Hina Durrani",
+            phone="03319482715",
+            email="hina.durrani@humsafar.pk",
+            password="pass123",
+            role=UserRole.PASSENGER,
             gender="female",
-            vehicle_type="Mini Car (Suzuki Alto)",
-            plate_number="KPR-903",
+            vehicle_type=None,
+            plate_number=None,
             is_verified=True,
             is_active=True,
             rating=4.95,
+            force_status=True,
         )
 
-        usman = upsert_user(
-            name="Usman Ali",
-            phone="03004455667",
-            email="usman@humsafar.pk",
-            password="driver123",
-            role=UserRole.DRIVER,
+        bilal = upsert_user(
+            name="Bilal Yousafzai",
+            phone="03028741639",
+            email="bilal.yousafzai@humsafar.pk",
+            password="pass123",
+            role=UserRole.PASSENGER,
             gender="male",
-            vehicle_type="AC Sedan (Toyota Yaris)",
-            plate_number="PRJ-412",
+            vehicle_type=None,
+            plate_number=None,
             is_verified=True,
             is_active=True,
-            rating=4.88,
+            rating=4.89,
+            force_status=True,
         )
 
-        upsert_user(
-            name="Zainab Bibi",
-            phone="03005566778",
-            email="zainab@humsafar.pk",
-            password="driver123",
-            role=UserRole.DRIVER,
+        ayesha_p = upsert_user(
+            name="Ayesha Bangash",
+            phone="03139054821",
+            email="ayesha.bangash@humsafar.pk",
+            password="pass123",
+            role=UserRole.PASSENGER,
             gender="female",
-            vehicle_type="Mini Car (Suzuki Wagon R)",
-            plate_number="KPR-718",
+            vehicle_type=None,
+            plate_number=None,
+            is_verified=True,
+            is_active=True,
+            rating=4.96,
+            force_status=True,
+        )
+
+        salman = upsert_user(
+            name="Salman Khalil",
+            phone="03468129574",
+            email="salman.khalil@humsafar.pk",
+            password="pass123",
+            role=UserRole.PASSENGER,
+            gender="male",
+            vehicle_type=None,
+            plate_number=None,
+            is_verified=True,
+            is_active=True,
+            rating=4.84,
+            force_status=True,
+        )
+
+        zoya = upsert_user(
+            name="Zoya Mohmand",
+            phone="03329647183",
+            email="zoya.mohmand@humsafar.pk",
+            password="pass123",
+            role=UserRole.PASSENGER,
+            gender="female",
+            vehicle_type=None,
+            plate_number=None,
             is_verified=True,
             is_active=True,
             rating=4.92,
+            force_status=True,
         )
 
-        # 4. One Pending KYC Driver (for live approval demo)
-        upsert_user(
-            name="Tariq Mehmood",
-            phone="03001122334",
-            email="tariq@humsafar.pk",
+        # ------------------------------------------------------------------
+        # 2. Realistic Peshawar Drivers (6 total; ONLY ONE female driver)
+        #    4 Verified | 1 Pending KYC | 1 Suspended
+        # ------------------------------------------------------------------
+        kamran = upsert_user(
+            name="Kamran Afridi",
+            phone="03018924156",
+            email="kamran.afridi@humsafar.pk",
             password="driver123",
             role=UserRole.DRIVER,
             gender="male",
-            vehicle_type="Bike (Honda 125)",
-            plate_number="PSH-552",
+            vehicle_type="Mini Car (Suzuki Alto)",
+            plate_number="PES-4821",
+            is_verified=True,
+            is_active=True,
+            rating=4.91,
+        )
+
+        sana_gul = upsert_user(
+            name="Sana Gul",
+            phone="03339148275",
+            email="sana.gul@humsafar.pk",
+            password="driver123",
+            role=UserRole.DRIVER,
+            gender="female",
+            vehicle_type="AC Car (Honda City)",
+            plate_number="KHY-9104",
+            is_verified=True,
+            is_active=True,
+            rating=4.96,
+        )
+
+        fawad = upsert_user(
+            name="Fawad Khattak",
+            phone="03125483920",
+            email="fawad.khattak@humsafar.pk",
+            password="driver123",
+            role=UserRole.DRIVER,
+            gender="male",
+            vehicle_type="Bike (Honda CG 125)",
+            plate_number="PRV-2276",
+            is_verified=True,
+            is_active=True,
+            rating=4.86,
+        )
+
+        usman = upsert_user(
+            name="Usman Tariq",
+            phone="03459207413",
+            email="usman.tariq@humsafar.pk",
+            password="driver123",
+            role=UserRole.DRIVER,
+            gender="male",
+            vehicle_type="EV/Hybrid (Toyota Aqua)",
+            plate_number="PES-7340",
+            is_verified=True,
+            is_active=True,
+            rating=4.93,
+        )
+
+        # Pending KYC Driver (for live Admin approval demo)
+        upsert_user(
+            name="Zubair Shinwari",
+            phone="03159734618",
+            email="zubair.shinwari@humsafar.pk",
+            password="driver123",
+            role=UserRole.DRIVER,
+            gender="male",
+            vehicle_type="Mini Car (Suzuki Wagon R)",
+            plate_number="KPR-6412",
             is_verified=False,
             is_active=True,
             rating=4.80,
         )
 
-        # 5. One Suspended Driver
+        # Suspended Driver
         upsert_user(
-            name="Bilal Raza",
-            phone="03003344556",
-            email="bilal@humsafar.pk",
+            name="Danish Orakzai",
+            phone="03348619204",
+            email="danish.orakzai@humsafar.pk",
             password="driver123",
             role=UserRole.DRIVER,
             gender="male",
-            vehicle_type="EV (MG ZS)",
-            plate_number="KPR-209",
+            vehicle_type="Bike (Honda CD 70)",
+            plate_number="PSH-3195",
             is_verified=False,
             is_active=False,
-            rating=4.75,
+            rating=4.42,
         )
 
-        # 6. Clean Peshawar Seed Rides (only if rides table is empty)
+        # ------------------------------------------------------------------
+        # 3. 18 Realistic Peshawar Rides over the Last 7 Days (Idempotent)
+        #    Fares varied between PKR 180 and PKR 750
+        # ------------------------------------------------------------------
         if db.query(Ride).count() == 0:
-            clean_rides = [
-                # Completed standard ride (Abdullah [male] + Khan Driver [male])
+            now = datetime.now(timezone.utc)
+            seeded_rides = [
+                # 14 Completed trips across all 5 Peshawar corridors (Gross = PKR 6,350 | 10% Commission = PKR 635)
                 Ride(
                     passenger_id=abdullah.id,
-                    driver_id=khan.id,
+                    driver_id=kamran.id,
                     pickup_location="Hayatabad Phase 3, Peshawar",
-                    dropoff_location="University Road, Peshawar",
-                    initial_offer=450.0,
-                    final_fare=450.0,
+                    dropoff_location="Deans Trade Center, University Road, Peshawar",
+                    initial_offer=460.0,
+                    final_fare=480.0,
                     status=RideStatus.COMPLETED,
                     pin_code="4821",
                     women_safe_mode=False,
                     is_emergency=False,
                     service_type="ride",
+                    created_at=now - timedelta(days=6, hours=5),
                 ),
-                # Completed Female-to-Female Local Delivery / Parcel (Sana [female] + Ayesha Driver [female])
                 Ride(
                     passenger_id=sana.id,
-                    driver_id=ayesha.id,
-                    pickup_location="Saddar Bazaar, Peshawar",
-                    dropoff_location="City University / Dalazak Road, Peshawar",
-                    initial_offer=350.0,
-                    final_fare=350.0,
+                    driver_id=sana_gul.id,
+                    pickup_location="University Town, Peshawar",
+                    dropoff_location="Karkhano Market, Peshawar",
+                    initial_offer=500.0,
+                    final_fare=520.0,
                     status=RideStatus.COMPLETED,
                     pin_code="6194",
                     women_safe_mode=True,
                     is_emergency=False,
-                    service_type="parcel",
-                    parcel_details="FYP Project Documents & Lab Kit",
+                    service_type="ride",
+                    created_at=now - timedelta(days=6, hours=2),
                 ),
-                # 1 Clean Active SOS Demo Ride (Fatima + Usman, Ongoing on University Road)
                 Ride(
-                    passenger_id=fatima.id,
-                    driver_id=usman.id,
-                    pickup_location="University Road, Peshawar",
-                    dropoff_location="Hayatabad Phase 3, Peshawar",
+                    passenger_id=bilal.id,
+                    driver_id=fawad.id,
+                    pickup_location="Saddar Bazaar, Peshawar",
+                    dropoff_location="Board Bazaar, Peshawar",
+                    initial_offer=200.0,
+                    final_fare=210.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="3175",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=5, hours=7),
+                ),
+                Ride(
+                    passenger_id=hina.id,
+                    driver_id=sana_gul.id,
+                    pickup_location="Qissa Khwani Bazaar, Peshawar",
+                    dropoff_location="City University (CUSIT), Dalazak Road, Peshawar",
                     initial_offer=420.0,
-                    final_fare=420.0,
+                    final_fare=430.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="9042",
+                    women_safe_mode=True,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=5, hours=3),
+                ),
+                Ride(
+                    passenger_id=salman.id,
+                    driver_id=usman.id,
+                    pickup_location="Warsak Road, Peshawar",
+                    dropoff_location="Peshawar Ring Road, Peshawar",
+                    initial_offer=650.0,
+                    final_fare=690.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="5528",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=4, hours=9),
+                ),
+                Ride(
+                    passenger_id=abdullah.id,
+                    driver_id=fawad.id,
+                    pickup_location="Board Bazaar, Peshawar",
+                    dropoff_location="Saddar Bazaar, Peshawar",
+                    initial_offer=190.0,
+                    final_fare=190.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="2741",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="parcel",
+                    parcel_details="Pharmacy Prescription Package",
+                    created_at=now - timedelta(days=4, hours=4),
+                ),
+                Ride(
+                    passenger_id=ayesha_p.id,
+                    driver_id=sana_gul.id,
+                    pickup_location="Hayatabad Phase 3, Peshawar",
+                    dropoff_location="University Road, Peshawar",
+                    initial_offer=520.0,
+                    final_fare=540.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="7419",
+                    women_safe_mode=True,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=3, hours=10),
+                ),
+                Ride(
+                    passenger_id=bilal.id,
+                    driver_id=kamran.id,
+                    pickup_location="Karkhano Market, Peshawar",
+                    dropoff_location="University Town, Peshawar",
+                    initial_offer=450.0,
+                    final_fare=460.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="8364",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=3, hours=2),
+                ),
+                Ride(
+                    passenger_id=zoya.id,
+                    driver_id=sana_gul.id,
+                    pickup_location="City University (CUSIT), Dalazak Road, Peshawar",
+                    dropoff_location="Qissa Khwani Bazaar, Peshawar",
+                    initial_offer=380.0,
+                    final_fare=390.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="1953",
+                    women_safe_mode=True,
+                    is_emergency=False,
+                    service_type="parcel",
+                    parcel_details="FYP Bound Thesis & Lab Kit",
+                    created_at=now - timedelta(days=2, hours=11),
+                ),
+                Ride(
+                    passenger_id=salman.id,
+                    driver_id=usman.id,
+                    pickup_location="Deans Trade Center, University Road, Peshawar",
+                    dropoff_location="Hayatabad Phase 3, Peshawar",
+                    initial_offer=600.0,
+                    final_fare=620.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="6480",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=2, hours=4),
+                ),
+                Ride(
+                    passenger_id=abdullah.id,
+                    driver_id=usman.id,
+                    pickup_location="Warsak Road, Peshawar",
+                    dropoff_location="Peshawar Ring Road, Peshawar",
+                    initial_offer=720.0,
+                    final_fare=750.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="4209",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=1, hours=14),
+                ),
+                Ride(
+                    passenger_id=hina.id,
+                    driver_id=sana_gul.id,
+                    pickup_location="Board Bazaar, Peshawar",
+                    dropoff_location="Saddar Bazaar, Peshawar",
+                    initial_offer=330.0,
+                    final_fare=340.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="5871",
+                    women_safe_mode=True,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=1, hours=6),
+                ),
+                Ride(
+                    passenger_id=bilal.id,
+                    driver_id=fawad.id,
+                    pickup_location="University Town, Peshawar",
+                    dropoff_location="Karkhano Market, Peshawar",
+                    initial_offer=230.0,
+                    final_fare=240.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="3916",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="parcel",
+                    parcel_details="Electronics Spare Parts Box",
+                    created_at=now - timedelta(hours=18),
+                ),
+                Ride(
+                    passenger_id=sana.id,
+                    driver_id=sana_gul.id,
+                    pickup_location="Saddar Bazaar, Peshawar",
+                    dropoff_location="City University (CUSIT), Dalazak Road, Peshawar",
+                    initial_offer=480.0,
+                    final_fare=490.0,
+                    status=RideStatus.COMPLETED,
+                    pin_code="7724",
+                    women_safe_mode=True,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(hours=8),
+                ),
+                # 1 Cancelled trip
+                Ride(
+                    passenger_id=salman.id,
+                    driver_id=None,
+                    pickup_location="Qissa Khwani Bazaar, Peshawar",
+                    dropoff_location="Board Bazaar, Peshawar",
+                    initial_offer=180.0,
+                    final_fare=None,
+                    status=RideStatus.CANCELLED,
+                    pin_code="1182",
+                    women_safe_mode=False,
+                    is_emergency=False,
+                    service_type="ride",
+                    created_at=now - timedelta(days=1, hours=9),
+                ),
+                # 1 Clean Active Ongoing Trip with 1 Live SOS Alert (Zoya + Usman Tariq)
+                Ride(
+                    passenger_id=zoya.id,
+                    driver_id=usman.id,
+                    pickup_location="Warsak Road, Peshawar",
+                    dropoff_location="Peshawar Ring Road, Peshawar",
+                    initial_offer=580.0,
+                    final_fare=580.0,
                     status=RideStatus.ONGOING,
                     pin_code="7391",
                     women_safe_mode=False,
                     is_emergency=True,
                     service_type="ride",
+                    created_at=now - timedelta(minutes=25),
                 ),
-                # Open Standard Ride by Male Passenger (Hamid Khan) -> visible to Khan ONLY; hidden from Ayesha
+                # 1 Open Standard Male Passenger Ride (visible to Kamran/Fawad/Usman; hidden from Sana Gul)
                 Ride(
-                    passenger_id=hamid.id,
+                    passenger_id=bilal.id,
                     driver_id=None,
-                    pickup_location="Board Bazar, Peshawar",
-                    dropoff_location="Saddar Bazaar, Peshawar",
-                    initial_offer=320.0,
+                    pickup_location="Saddar Bazaar, Peshawar",
+                    dropoff_location="Board Bazaar, Peshawar",
+                    initial_offer=280.0,
                     final_fare=None,
                     status=RideStatus.REQUESTED,
                     pin_code="5042",
                     women_safe_mode=False,
                     is_emergency=False,
                     service_type="ride",
+                    created_at=now - timedelta(minutes=10),
                 ),
-                # Open WSM Ride by Female Passenger (Fatima Noor) -> visible to Ayesha ONLY; hidden from Khan
+                # 1 Open Women Safe Mode Female Passenger Ride (visible ONLY to Sana Gul; hidden from male drivers)
                 Ride(
-                    passenger_id=fatima.id,
+                    passenger_id=hina.id,
                     driver_id=None,
-                    pickup_location="City University / Dalazak Road, Peshawar",
-                    dropoff_location="Hayatabad Phase 3, Peshawar",
-                    initial_offer=480.0,
+                    pickup_location="Hayatabad Phase 3, Peshawar",
+                    dropoff_location="Deans Trade Center, University Road, Peshawar",
+                    initial_offer=510.0,
                     final_fare=None,
                     status=RideStatus.REQUESTED,
                     pin_code="8293",
                     women_safe_mode=True,
                     is_emergency=False,
                     service_type="ride",
+                    created_at=now - timedelta(minutes=5),
                 ),
             ]
-            db.add_all(clean_rides)
+            db.add_all(seeded_rides)
 
         db.commit()
     except Exception:
@@ -314,7 +565,7 @@ def seed_demo_users(db: Session = None):
 
 
 def reset_and_seed_clean_db():
-    """Drop all tables, recreate schema, and seed clean Peshawar data."""
+    """Drop all tables, recreate schema, and seed realistic Peshawar FYP data."""
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     seed_demo_users()
@@ -322,4 +573,4 @@ def reset_and_seed_clean_db():
 
 if __name__ == "__main__":
     reset_and_seed_clean_db()
-    print("Clean Peshawar database reset & seeding completed successfully.")
+    print("Clean realistic Peshawar database reset & seeding completed successfully.")

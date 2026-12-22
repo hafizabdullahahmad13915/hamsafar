@@ -4,6 +4,7 @@ import api, {
   Bid,
   User,
   AdminStats,
+  AdminPassenger,
   DriverKYC,
   EmergencyRide,
   PLATFORM_COMMISSION_RATE,
@@ -3952,6 +3953,7 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
   const [section, setSection] = useState<AdminSection>("Drivers & KYC");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [drivers, setDrivers] = useState<DriverKYC[]>([]);
+  const [passengers, setPassengers] = useState<AdminPassenger[]>([]);
   const [emergencies, setEmergencies] = useState<EmergencyRide[]>([]);
   const [adminRides, setAdminRides] = useState<Ride[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -3966,16 +3968,18 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
 
   const loadAdminData = useCallback(async () => {
     try {
-      const [s, d, e, r] = await Promise.all([
+      const [s, d, e, r, p] = await Promise.all([
         api.getAdminStats(),
         api.getAdminDrivers(),
         api.getAdminEmergencies(),
         api.getAdminRides(),
+        api.getAdminPassengers(),
       ]);
       setStats(s);
       setDrivers(d);
       setEmergencies(e);
       setAdminRides(r);
+      setPassengers(p);
     } catch (err) {
       console.error("Failed to fetch admin data:", err);
     } finally {
@@ -4583,7 +4587,7 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
         ) : section === "Finance" ? (
           <FinanceAdmin stats={stats} rides={adminRides} commissionPct={commissionPct} />
         ) : (
-          <GenericAdmin section={section} drivers={drivers} rides={adminRides} />
+          <GenericAdmin section={section} drivers={drivers} passengers={passengers} rides={adminRides} />
         )}
       </main>
 
@@ -5026,20 +5030,28 @@ function FinanceAdmin({
       </div>
       <div className="admin-grid">
         <div className="panel">
-          <PanelTitle title="Peshawar Ride & Parcel Ledger" subtitle="Synced with backend database" />
+          <PanelTitle
+            title="Peshawar Commission Ledger (Last 7 Days)"
+            subtitle="Settled trips synced directly with SQLite database"
+          />
           <AdminTable
-            headers={["Ride ID", "Service", "Route", "Fare", "Commission (10%)"]}
-            rows={rides.map((r) => {
-              const fareVal = Math.round(r.final_fare || r.initial_offer);
-              const commVal = Math.round(fareVal * PLATFORM_COMMISSION_RATE);
-              return [
-                `#HS-${r.id}`,
-                r.service_type === "parcel" ? "Parcel Delivery" : "Passenger Ride",
-                `${r.pickup_location.split(",")[0]} → ${r.dropoff_location.split(",")[0]}`,
-                `PKR ${fareVal}`,
-                `PKR ${commVal}`,
-              ];
-            })}
+            headers={["Ride ID", "Date", "Route", "Fare", `Commission (${commissionPct}%)`]}
+            rows={rides
+              .filter((r) => r.status === "COMPLETED")
+              .map((r) => {
+                const fareVal = Math.round(r.final_fare || r.initial_offer);
+                const commVal = Math.round(fareVal * PLATFORM_COMMISSION_RATE);
+                const dateStr = r.created_at
+                  ? new Date(r.created_at).toLocaleDateString("en-PK", { month: "short", day: "numeric" })
+                  : "Recent";
+                return [
+                  `#HS-${r.id}`,
+                  dateStr,
+                  `${r.pickup_location.split(",")[0]} → ${r.dropoff_location.split(",")[0]}`,
+                  `PKR ${fareVal}`,
+                  `PKR ${commVal}`,
+                ];
+              })}
           />
         </div>
         <div className="panel">
@@ -5074,20 +5086,24 @@ function FinanceAdmin({
 function GenericAdmin({
   section,
   drivers,
+  passengers,
   rides,
 }: {
   section: AdminSection;
   drivers: DriverKYC[];
+  passengers: AdminPassenger[];
   rides: Ride[];
 }) {
   const copy: Record<string, [string, string, string[]]> = {
     Passengers: [
       "Peshawar Passenger Directory",
-      "Active passenger accounts (phone numbers privacy-masked)",
-      [
-        "Abdullah · 0300-****567 · Verified · Hayatabad Phase 3",
-        "Fatima Noor · 0300-****445 · Verified · City University",
-      ],
+      `${passengers.length} registered passenger accounts (phone numbers privacy-masked)`,
+      passengers.map(
+        (p) =>
+          `${p.name} · ${maskPhone(p.phone_number)} · ${p.gender === "female" ? "Female" : "Male"} · ${
+            p.total_rides
+          } ride${p.total_rides === 1 ? "" : "s"} (${p.completed_rides} completed)`
+      ),
     ],
     Vehicles: [
       "Peshawar Registered Fleet",
@@ -5192,8 +5208,8 @@ function AdminTable({ headers, rows }: { headers: string[]; rows: string[][] }) 
 const DEMO_ACCOUNTS = [
   { label: "Passenger (Abdullah · Male)", role: "Male Passenger", identifier: "03001234567", password: "pass123" },
   { label: "Passenger (Sana · Female)", role: "Female Passenger (WSM)", identifier: "03002233445", password: "pass123" },
-  { label: "Driver (Khan · Male)", role: "Verified Male", identifier: "03007654321", password: "driver123" },
-  { label: "Driver (Ayesha · Female)", role: "Female Passengers Only", identifier: "03009876543", password: "driver123" },
+  { label: "Driver (Kamran Afridi · Male)", role: "Verified Male · PES-4821", identifier: "03018924156", password: "driver123" },
+  { label: "Driver (Sana Gul · Female)", role: "Female Passengers Only · KHY-9104", identifier: "03339148275", password: "driver123" },
   { label: "Admin (Hamza Ops)", role: "Admin RBAC", identifier: "admin@humsafar.pk", password: "admin123" },
 ];
 

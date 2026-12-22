@@ -8,6 +8,7 @@ from app.database import get_db
 from app.models.user import User, UserRole
 from app.models.ride import Ride, RideStatus
 from app.schemas.admin import (
+    AdminPassengerResponse,
     AdminStatsResponse,
     DriverKYCResponse,
     DriverVerifyPayload,
@@ -125,6 +126,46 @@ def get_admin_rides(
     """List platform rides for Admin monitoring (phones masked unless active SOS emergency)."""
     rides = db.query(Ride).order_by(Ride.created_at.desc()).limit(limit).all()
     return [serialize_ride_detail(r, reveal_phones=bool(r.is_emergency)) for r in rides]
+
+
+@router.get("/passengers", response_model=List[AdminPassengerResponse])
+def get_admin_passengers(db: Session = Depends(get_db)):
+    """List registered Peshawar passengers with masked phones and live ride counts."""
+    from app.core.security import mask_phone_number
+
+    passengers = (
+        db.query(User)
+        .filter(User.role == UserRole.PASSENGER)
+        .order_by(User.id.asc())
+        .all()
+    )
+    results: List[AdminPassengerResponse] = []
+    for p in passengers:
+        total = db.query(Ride).filter(Ride.passenger_id == p.id).count()
+        completed = (
+            db.query(Ride)
+            .filter(Ride.passenger_id == p.id, Ride.status == RideStatus.COMPLETED)
+            .count()
+        )
+        results.append(
+            AdminPassengerResponse(
+                id=p.id,
+                name=p.name,
+                phone_number=mask_phone_number(p.phone_number),
+                email=p.email,
+                role=p.role,
+                gender=p.gender,
+                vehicle_type=p.vehicle_type,
+                plate_number=p.plate_number,
+                is_verified=p.is_verified,
+                rating=p.rating,
+                is_active=p.is_active,
+                created_at=p.created_at,
+                total_rides=total,
+                completed_rides=completed,
+            )
+        )
+    return results
 
 
 @router.get("/emergencies", response_model=List[EmergencyRideResponse])

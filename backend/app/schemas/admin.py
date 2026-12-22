@@ -29,6 +29,11 @@ class DriverKYCResponse(UserResponse):
     vehicle_type: Optional[str] = Field(default="Mini Car (Suzuki Alto)", description="Assigned vehicle model/type")
 
 
+class AdminPassengerResponse(UserResponse):
+    total_rides: int = Field(default=0, description="Total rides booked by this passenger")
+    completed_rides: int = Field(default=0, description="Completed rides for this passenger")
+
+
 class EmergencyRideResponse(BaseModel):
     id: int
     status: str
