@@ -5528,8 +5528,8 @@ export default function App() {
           </button>
 
           <div className="prod-user-pill">
-            <span>{currentUser.name}</span>
-            <span className={`prod-role-tag role-${currentUser.role}`}>{currentUser.role}</span>
+            <span className="prod-user-name">{currentUser.name}</span>
+            <span className={`prod-role-tag badge-${currentUser.role}`}>{currentUser.role}</span>
           </div>
 
           <button type="button" className="prod-signout-btn" onClick={handleLogout}>

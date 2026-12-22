@@ -2272,6 +2272,12 @@ button{cursor:pointer}
 }
 
 .prod-role-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: auto;
+  height: auto;
+  min-height: 0;
   text-transform: uppercase;
   font-size: 9px;
   font-weight: 800;
@@ -2279,13 +2285,14 @@ button{cursor:pointer}
   border-radius: 99px;
   background: #0f8a5f;
   color: #fff;
+  line-height: 1.2;
 }
 
-.prod-role-tag.role-admin {
+.prod-role-tag.badge-admin {
   background: #6366f1;
 }
 
-.prod-role-tag.role-driver {
+.prod-role-tag.badge-driver {
   background: #0284c7;
 }
 
@@ -2766,21 +2773,50 @@ button{cursor:pointer}
   --top-bar-height: calc(48px + env(safe-area-inset-top, 0px));
 }
 
+html,
+body,
+#root {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 .prod-session-bar {
   height: var(--top-bar-height);
   min-height: var(--top-bar-height);
   padding: env(safe-area-inset-top, 0px) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px));
   gap: 8px;
+  flex-wrap: nowrap;
+  overflow: hidden;
   -webkit-backdrop-filter: blur(12px);
+}
+
+.prod-brand {
+  flex: none;
+  white-space: nowrap;
+}
+
+.prod-user-actions {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.prod-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-shell {
   padding-top: var(--top-bar-height);
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 .app-shell.role-admin {
   padding-top: var(--top-bar-height);
   min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
   overflow-x: hidden;
 }
 
@@ -2826,10 +2862,17 @@ button{cursor:pointer}
   .prod-session-bar {
     padding-left: max(10px, env(safe-area-inset-left, 0px));
     padding-right: max(10px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+
+  .prod-brand {
+    font-size: 13px;
+    gap: 5px;
   }
 
   .prod-brand .city-tag,
-  .prod-session-bar .pwa-install-btn {
+  .prod-session-bar .pwa-install-btn,
+  .prod-session-bar .backend-status-pill {
     display: none;
   }
 
@@ -2838,17 +2881,17 @@ button{cursor:pointer}
   }
 
   .prod-user-pill {
-    padding: 3px 8px;
+    padding: 3px 7px;
     font-size: 10.5px;
-    max-width: 150px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 145px;
+    min-width: 0;
   }
 
   .prod-signout-btn {
-    padding: 0 9px;
+    padding: 0 8px;
     font-size: 10.5px;
+    flex: none;
+    white-space: nowrap;
   }
 
   .mobile-screen {
@@ -2960,19 +3003,19 @@ button{cursor:pointer}
   }
 
   .admin-metric-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 10px;
   }
 
   .admin-metric-card {
-    padding: 14px;
+    padding: 15px 16px;
     border-radius: 14px;
     gap: 8px;
     min-width: 0;
   }
 
   .metric-value {
-    font-size: 20px;
+    font-size: 22px;
   }
 
   .admin-sos-alert-banner {
