@@ -3962,6 +3962,7 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
   const [resolvingSosId, setResolvingSosId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ message: string; tone: "green" | "red" | "info" } | null>(null);
   const [sosModalOpen, setSosModalOpen] = useState<boolean>(false);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
 
   const loadAdminData = useCallback(async () => {
     try {
@@ -4100,13 +4101,29 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
 
   return (
     <div className="admin-web-shell">
-      <aside className="admin-sidebar">
+      {sidebarOpen && (
+        <div
+          className="admin-sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Admin navigation">
         <div className="admin-brand-header">
           <div className="admin-brand-logo">HS</div>
           <div className="admin-brand-info">
             <b>HUMSAFAR</b>
             <small>Peshawar Operations</small>
           </div>
+          <button
+            type="button"
+            className="admin-sidebar-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <Icon name="close" size={18} />
+          </button>
         </div>
 
         <nav className="admin-nav-group">
@@ -4124,7 +4141,10 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
                 key={sec}
                 type="button"
                 className={`admin-nav-item ${isActive ? "active" : ""}`}
-                onClick={() => setSection(sec)}
+                onClick={() => {
+                  setSection(sec);
+                  setSidebarOpen(false);
+                }}
               >
                 <Icon name={icon} size={15} />
                 <span>{sec}</span>
@@ -4137,7 +4157,7 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
         <div className="admin-sidebar-footer">
           <div className="admin-sys-status">
             <span className="dot" />
-            <span>Peshawar API (:8000) Live</span>
+            <span>Peshawar API Live</span>
           </div>
           <div style={{ fontSize: 10, color: "#8da49c", marginBottom: 6 }}>
             Admin: {currentUser.name}
@@ -4154,6 +4174,45 @@ function AdminApp({ currentUser, onLogout }: { currentUser: User; onLogout: () =
       </aside>
 
       <main className="admin-main-viewport">
+        {/* Mobile (<768px) Hamburger Header Bar */}
+        <div className="admin-mobile-topbar">
+          <button
+            type="button"
+            className="admin-menu-toggle"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open admin menu"
+            aria-expanded={sidebarOpen}
+          >
+            <Icon name="menu" size={20} />
+          </button>
+          <div className="admin-mobile-topbar-title">
+            <b>{section}</b>
+            <small>HumSafar Admin · Peshawar</small>
+          </div>
+          <div className="admin-mobile-topbar-badges">
+            {activeSosCount > 0 && (
+              <button
+                type="button"
+                className="admin-nav-badge red"
+                style={{ border: 0, cursor: "pointer" }}
+                onClick={() => setSosModalOpen(true)}
+              >
+                {activeSosCount} SOS
+              </button>
+            )}
+            {pendingCount > 0 && (
+              <button
+                type="button"
+                className="admin-nav-badge amber"
+                style={{ border: 0, cursor: "pointer" }}
+                onClick={() => setSection("Drivers & KYC")}
+              >
+                {pendingCount} KYC
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Top Metric Bar — 100% synced with live DB */}
         <div className="admin-metric-bar">
           <div className="admin-metric-card">
